@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unde mâncăm? Ce facem?</title>
+<meta name="claude:search" content="Aplicație în care fiecare persoană dă swipe pe câteva variante de mâncare sau activități, pe telefonul ei, iar după schimbul de coduri apar doar potrivirile. Seamănă cu un joc de tip dating pentru decizii de grup.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dff1ec;--ink:#122f3a;--card:#fff;--yes:#08775b;--no:#b4264b;--sun:#ffd23f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10272f;--ink:#e8f6f2;--card:#1d3d47;--yes:#4fd1ac;--no:#ff7d9b;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10272f;--ink:#e8f6f2;--card:#1d3d47;--yes:#4fd1ac;--no:#ff7d9b;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 18px}
+h1{font-size:2.2rem;line-height:1.05;margin:0 0 16px}
+input,select,button{font:inherit;width:100%;padding:12px;margin:5px 0;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+button{font-weight:800;cursor:pointer}
+.go{background:var(--sun);color:#122f3a}
+.card{height:300px;display:grid;place-items:center;text-align:center;padding:20px;margin:12px 0;background:var(--card);border:3px solid var(--ink);border-radius:28px;font-size:2rem;font-weight:800;touch-action:none;user-select:none;overflow-wrap:anywhere}
+.row{display:flex;gap:10px}.no{color:var(--no)}.yes{color:var(--yes)}
+li{font-size:1.5rem;font-weight:800;margin:8px 0}
+</style></head><body><main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const seturi={
+'Unde mâncăm':['Caru’ cu Bere','Hanu’ lui Manuc','Curtea Berarilor','Le Bab','Grădina Floreasca'],
+'Ce facem':['Film','Plimbare','Bowling','Board games','Cafenea'],
+'Unde ieșim':['Zeppelin Pub','Mojo','Freddo Garden','Edgar’s Pub','Plimbare în parc'],
+'Ce comandăm':['Pizza','Burger','Sushi','Kebab','Paste'],
+'Cadouri':['Carte','Parfum','Experiență','Gadget','Voucher'],
+'Buget redus':['Parcul Cișmigiu','Parcul Herăstrău','Parcul Tineretului','Parcul IOR','Grădina Botanică'],
+'Activități de grup':['Karaoke la Mroom','Karaoke la KAO','Happyoke','Escape room','Bowling'],
+'Ce vizionăm':['Comedie','Acțiune','Horror','Serial','Documentar']};
+const chei=Object.keys(seturi);
+const LINK=location.href.split('#')[0];
+function trimite(text,b){const copiaza=()=>{try{navigator.clipboard.writeText(text).then(()=>b.textContent='Copiat, lipește pe grup',()=>b.textContent=text)}catch(e){b.textContent=text}};if(navigator.share)navigator.share({text}).catch(e=>{if(e.name!=='AbortError')copiaza()});else copiaza()}
+let tip=chei[0],opt=[...seturi[tip]],i=0,masca=0;
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const amprenta=()=>([...(tip+opt.join('|'))].reduce((h,c)=>(h*31+c.charCodeAt(0))%90,7))+10;
+function start(){
+app.innerHTML=`<h1>${tip}?</h1><p>Fiecare deschide aplicația pe telefonul lui și alege aceeași categorie.</p><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${k}</option>`).join('')}</select>
+${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button class="go" id="g">Începe</button><button id="inv">Invită prietenii</button>`;
+inv.onclick=()=>trimite(`Votați „${tip}”: ${LINK}#c${chei.indexOf(tip)}`,inv);
+t.onchange=()=>{tip=t.value;opt=[...seturi[tip]];start()};
+g.onclick=()=>{opt=[...app.querySelectorAll('input')].map((e,k)=>e.value.trim()||seturi[tip][k]);i=0;masca=0;card()};
+}
+function card(){
+app.innerHTML=`<p>Varianta ${i+1} din ${opt.length}</p><div class="card" id="c">${esc(opt[i])}</div><p>Trage la dreapta pentru da, la stânga pentru nu.</p><div class="row"><button class="no" id="nu">Nu</button><button class="yes" id="da">Da</button></div>`;
+let x0=null,gata=false;
+const vot=v=>{if(gata)return;gata=true;if(v)masca|=1<<i;if(++i<opt.length)card();else rezultat()};
+nu.onclick=()=>vot(false);da.onclick=()=>vot(true);
+c.onpointerdown=e=>{x0=e.clientX;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(x0!==null){const d=e.clientX-x0;c.style.transform=`translateX(${d}px) rotate(${d/20}deg)`}};
+c.onpointerup=e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>80)vot(d>0);else c.style.transform=''};
+c.onpointercancel=()=>{x0=null;c.style.transform=''};
+}
+function rezultat(){
+const cod=amprenta()*100+masca;
+try{localStorage.setItem('joc',JSON.stringify({tip,opt,masca}))}catch(e){}
+app.innerHTML=`<h1>Codul tău: ${cod}</h1><button class="go" id="tr">Trimite pe grup</button><button id="cp">Copiază codul</button><p>Trimite-l pe grup. Apoi scrie sau lipește aici codurile celorlalți.</p><input id="k" aria-label="Codurile celorlalți" inputmode="text" placeholder="ex. 4207 4211"><button class="go" id="v">Vezi match-urile</button><div id="r" aria-live="polite"></div><button id="g">Joc nou</button>`;
+g.onclick=()=>{try{localStorage.removeItem('joc')}catch(e){}start()};
+cp.onclick=()=>{const nu_merge=()=>cp.textContent='Nu s-a putut copia, scrie codul '+cod;try{navigator.clipboard.writeText(String(cod)).then(()=>cp.textContent='Copiat',nu_merge)}catch(e){nu_merge()}};
+tr.onclick=()=>trimite(`Codul meu la „${tip}”: ${cod}\nVotează aici: ${LINK}#c${chei.indexOf(tip)}`,tr);
+v.onclick=()=>{
+const coduri=k.value.match(/\b\d{4}\b/g)||[];
+let m=masca;
+for(const x of coduri){const n=x%100;if(x.length!==4||Math.floor(x/100)!==amprenta()||n>=1<<opt.length){r.textContent=`Codul ${x} nu se potrivește. Verificați că aveți aceeași categorie și aceleași variante.`;return}m&=n}
+if(!coduri.length){r.textContent='Scrie cel puțin un cod primit.';return}
+const l=opt.filter((_,j)=>m>>j&1);
+r.innerHTML=l.length?`<h1>V-ați potrivit!</h1><ul>${l.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:'<h1>Niciun match</h1>';
+};
+}
+function porneste(){const h=/^#c(\d)$/.exec(location.hash),invitat=h&&chei[+h[1]];let s=null;try{s=JSON.parse(localStorage.getItem('joc'))}catch(e){}
+if(s&&(!invitat||s.tip===invitat)){({tip,opt,masca}=s);rezultat()}else{if(invitat){tip=invitat;opt=[...seturi[tip]]}start()}}
+window.onhashchange=porneste;porneste();
+</script></body></html>
