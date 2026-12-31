@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Unde mâncăm? Ce facem?</title>
+<link rel="apple-touch-icon" href="icon.png">
+<title>Gașcăm</title>
+<meta name="apple-mobile-web-app-title" content="Gașcăm">
 <meta name="claude:search" content="Aplicație în care fiecare persoană dă swipe pe câteva variante de mâncare sau activități, pe telefonul ei, iar după schimbul de coduri apar doar potrivirile. Seamănă cu un joc de tip dating pentru decizii de grup.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -36,9 +38,12 @@ function trimite(text,b){const copiaza=()=>{try{navigator.clipboard.writeText(te
 let tip=chei[0],opt=[...seturi[tip]],i=0,masca=0;
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const amprenta=()=>([...(tip+opt.join('|'))].reduce((h,c)=>(h*31+c.charCodeAt(0))%90,7))+10;
+const pasi=[['Alege categoria','Toți din grup aleg aceeași categorie. Cel mai simplu: apasă „Invită prietenii” și trimite linkul.'],['Dă swipe','Trage cartonașul la dreapta pentru da sau la stânga pentru nu. Poți folosi și butoanele.'],['Trimite codul','La final primești un cod de 4 cifre. Apasă „Trimite pe grup”.'],['Vezi match-urile','Scrie sau lipește codurile celorlalți și apasă „Vezi match-urile”.']];
+function ghid(n){const ultim=n===pasi.length-1;app.innerHTML=`<p>Pasul ${n+1} din ${pasi.length}</p><h1>${pasi[n][0]}</h1><p>${pasi[n][1]}</p><button class="go" id="urm">${ultim?'Am înțeles':'Următorul'}</button>${ultim?'':'<button id="sar">Sari peste</button>'}`;const gata=()=>{try{localStorage.setItem('ghid','1')}catch(e){}porneste()};urm.onclick=()=>ultim?gata():ghid(n+1);if(!ultim)sar.onclick=gata}
 function start(){
-app.innerHTML=`<h1>${tip}?</h1><p>Fiecare deschide aplicația pe telefonul lui și alege aceeași categorie.</p><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${k}</option>`).join('')}</select>
-${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button class="go" id="g">Începe</button><button id="inv">Invită prietenii</button>`;
+app.innerHTML=`<p><b>Gașcăm</b></p><h1>${tip}?</h1><p>Fiecare deschide aplicația pe telefonul lui și alege aceeași categorie.</p><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${k}</option>`).join('')}</select>
+${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button class="go" id="g">Începe</button><button id="inv">Invită prietenii</button><button id="aj">Cum se folosește?</button>`;
+aj.onclick=()=>ghid(0);
 inv.onclick=()=>trimite(`Votați „${tip}”: ${LINK}#c${chei.indexOf(tip)}`,inv);
 t.onchange=()=>{tip=t.value;opt=[...seturi[tip]];start()};
 g.onclick=()=>{opt=[...app.querySelectorAll('input')].map((e,k)=>e.value.trim()||seturi[tip][k]);i=0;masca=0;card()};
@@ -71,5 +76,7 @@ r.innerHTML=l.length?`<h1>V-ați potrivit!</h1><ul>${l.map(o=>`<li>${esc(o)}</li
 }
 function porneste(){const h=/^#c(\d)$/.exec(location.hash),invitat=h&&chei[+h[1]];let s=null;try{s=JSON.parse(localStorage.getItem('joc'))}catch(e){}
 if(s&&(!invitat||s.tip===invitat)){({tip,opt,masca}=s);rezultat()}else{if(invitat){tip=invitat;opt=[...seturi[tip]]}start()}}
-window.onhashchange=porneste;porneste();
+window.onhashchange=porneste;
+let vazut=false;try{vazut=!!localStorage.getItem('ghid')}catch(e){}
+if(vazut)porneste();else ghid(0);
 </script></body></html>
