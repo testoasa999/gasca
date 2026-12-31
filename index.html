@@ -23,6 +23,29 @@ li{font-size:1.5rem;font-weight:800;margin:8px 0}
 </style></head><body><main id="app"></main>
 <script>
 const app=document.getElementById('app');
+const DB='https://gascam-e4851-default-rtdb.europe-west1.firebasedatabase.app/camere/';
+let laFinal,cam=null,ceas=0;
+const ia=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}},pune=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const aleator=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+async function db(cale,date){const o=date?{method:'PUT',body:JSON.stringify(date)}:{cache:'no-store'};const q=await fetch(DB+cale+'.json',o);if(!q.ok)throw new Error(q.status);return q.json()}
+function eroare(t,din){clearTimeout(ceas);app.innerHTML=`<h1>Ceva n-a mers</h1><p>${t}</p><button class="go" id="re">Încearcă din nou</button><button id="ac">Acasă</button>`;re.onclick=din;ac.onclick=acasa}
+function acasa(){clearTimeout(ceas);cam=null;history.replaceState(null,'',location.href.split('#')[0]);start()}
+function cerePorecla(urm){app.innerHTML=`<p><b>Gașcăm</b></p><h1>Cum te cheamă?</h1><input id="nick" maxlength="20" placeholder="Porecla ta" value="${esc(ia('nume',''))}"><button class="go" id="ok">Continuă</button><button id="ac">Acasă</button>`;ac.onclick=acasa;
+ok.onclick=()=>{const v=nick.value.trim();if(!v)return;pune('nume',v);ok.onclick=null;urm(v)}}
+function creeaza(){const info={tip,opt:[...opt]};cerePorecla(async function fa(nume){const cod=aleator(8);try{await db(cod+'/info',info);history.replaceState(null,'','#r'+cod);await inscrie(cod,info,nume)}catch(e){eroare('Nu am putut crea camera. Verifică internetul și regulile Firebase.',()=>fa(nume))}})}
+async function intra(cod){app.innerHTML='<p>Se încarcă camera…</p>';try{const f=await db(cod+'/info');if(!f||!Array.isArray(f.opt)){eroare('Camera nu există.',()=>intra(cod));return}
+const info={tip:String(f.tip),opt:f.opt.map(String)},id=ia('cam-'+cod);
+const eu=id&&await db(cod+'/jucatori/'+id);if(eu){({tip,opt}=info);cam={cod,id,nume:eu.nume,vot:eu.vot};sala()}else cerePorecla(async function fa(n){try{await inscrie(cod,info,n)}catch(e){eroare('Nu am putut intra.',()=>fa(n))}})}catch(e){eroare('Nu am putut deschide camera.',()=>intra(cod))}}
+async function inscrie(cod,info,nume){const id=aleator(10);await db(cod+'/jucatori/'+id,{nume,vot:-1});pune('cam-'+cod,id);tip=info.tip;opt=[...info.opt];cam={cod,id,nume,vot:-1};sala()}
+function voteaza(){clearTimeout(ceas);i=0;masca=0;laFinal=async function trimiteVot(){app.innerHTML='<p>Se trimite votul…</p>';try{await db(cam.cod+'/jucatori/'+cam.id,{nume:cam.nume,vot:masca});cam.vot=masca;sala()}catch(e){eroare('Votul nu a ajuns.',trimiteVot)}};card()}
+function sala(){clearTimeout(ceas);const c=cam;app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><div id="stare" aria-live="polite"><p>Se încarcă…</p></div>${c.vot<0?'<button class="go" id="vt">Votează</button>':''}<button id="iv">Invită în cameră</button><button id="ac">Acasă</button>`;
+if(c.vot<0)vt.onclick=voteaza;ac.onclick=acasa;iv.onclick=()=>trimite(`Intră în camera „${tip}”: ${LINK}#r${c.cod}`,iv);
+const zona=stare;let ultim='';
+(async function adu(){try{const j=Object.values(await db(c.cod+'/jucatori')||{});if(cam!==c||!zona.isConnected)return;
+const gata=j.every(x=>x.vot>=0);let h='<ul>'+j.map(x=>`<li>${esc(String(x.nume))} ${x.vot>=0?'✓':'…'}</li>`).join('')+'</ul>';
+if(j.length<2)h+='<p>Invită măcar un prieten.</p>';else if(!gata)h+='<p>Așteptăm să voteze toți.</p>';else{const l=opt.filter((_,k)=>j.every(x=>x.vot>>k&1));h+=l.length?'<h1>V-ați potrivit!</h1><ul>'+l.map(o=>`<li>${esc(o)}</li>`).join('')+'</ul>':'<h1>Niciun match</h1>'}
+if(h!==ultim)zona.innerHTML=ultim=h}catch(e){if(cam!==c||!zona.isConnected)return;ultim='';zona.innerHTML='<p>Fără conexiune, reîncerc…</p>'}
+clearTimeout(ceas);ceas=setTimeout(adu,3000)})()}
 const seturi={
 'Unde mâncăm':['Caru’ cu Bere','Hanu’ lui Manuc','Curtea Berarilor','Le Bab','Grădina Floreasca'],
 'Ce facem':['Film','Plimbare','Bowling','Board games','Cafenea'],
@@ -32,26 +55,37 @@ const seturi={
 'Buget redus':['Parcul Cișmigiu','Parcul Herăstrău','Parcul Tineretului','Parcul IOR','Grădina Botanică'],
 'Activități de grup':['Karaoke la Mroom','Karaoke la KAO','Happyoke','Escape room','Bowling'],
 'Ce vizionăm':['Comedie','Acțiune','Horror','Serial','Documentar']};
-const chei=Object.keys(seturi);
+const chei=Object.keys(seturi),fixe=[...chei];
+let proprii={};try{proprii=JSON.parse(localStorage.getItem('liste'))||{}}catch(e){}
+for(const k in proprii){seturi[k]=proprii[k];chei.push(k)}
+const scrie=()=>{try{localStorage.setItem('liste',JSON.stringify(proprii));return true}catch(e){return false}};
+const citeste=()=>[...app.querySelectorAll('input')].map((e,k)=>e.value.trim()||seturi[tip][k]);
+function coada(){const i=fixe.indexOf(tip);if(i>=0&&JSON.stringify(opt)===JSON.stringify(seturi[tip]))return '#c'+i;return '#l'+btoa(unescape(encodeURIComponent(JSON.stringify([tip,...opt])))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'')}
+function primita(){const h=location.hash;let m=/^#c(\d)$/.exec(h);if(m&&fixe[m[1]])return{tip:fixe[m[1]],opt:seturi[fixe[m[1]]]};m=/^#l([\w-]+)$/.exec(h);if(!m)return null;try{const a=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(a.length<3||a.length>7||!a.every(x=>typeof x==='string'&&x&&x.length<=40))return null;return{tip:a[0],opt:a.slice(1)}}catch(e){return null}}
+function salveaza(lista){app.innerHTML=`<h1>Nume pentru listă</h1><input id="nume" maxlength="30" placeholder="ex. Gașca de vineri"><button class="go" id="ok">Salvează</button><button id="inapoi">Înapoi</button><p id="er" aria-live="polite"></p>`;
+inapoi.onclick=start;
+ok.onclick=()=>{const k=nume.value.trim();if(!k||fixe.includes(k)||k in Object.prototype){er.textContent='Alege alt nume.';return}proprii[k]=lista;if(!scrie()){er.textContent='Telefonul nu permite salvarea.';return}seturi[k]=lista;if(!chei.includes(k))chei.push(k);tip=k;opt=[...lista];start()}}
 const LINK=location.href.split('#')[0];
 function trimite(text,b){const copiaza=()=>{try{navigator.clipboard.writeText(text).then(()=>b.textContent='Copiat, lipește pe grup',()=>b.textContent=text)}catch(e){b.textContent=text}};if(navigator.share)navigator.share({text}).catch(e=>{if(e.name!=='AbortError')copiaza()});else copiaza()}
 let tip=chei[0],opt=[...seturi[tip]],i=0,masca=0;
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const amprenta=()=>([...(tip+opt.join('|'))].reduce((h,c)=>(h*31+c.charCodeAt(0))%90,7))+10;
-const pasi=[['Alege categoria','Toți din grup aleg aceeași categorie. Cel mai simplu: apasă „Invită prietenii” și trimite linkul.'],['Dă swipe','Trage cartonașul la dreapta pentru da sau la stânga pentru nu. Poți folosi și butoanele.'],['Trimite codul','La final primești un cod de 4 cifre. Apasă „Trimite pe grup”.'],['Vezi match-urile','Scrie sau lipește codurile celorlalți și apasă „Vezi match-urile”.']];
-function ghid(n){const ultim=n===pasi.length-1;app.innerHTML=`<p>Pasul ${n+1} din ${pasi.length}</p><h1>${pasi[n][0]}</h1><p>${pasi[n][1]}</p><button class="go" id="urm">${ultim?'Am înțeles':'Următorul'}</button>${ultim?'':'<button id="sar">Sari peste</button>'}`;const gata=()=>{try{localStorage.setItem('ghid','1')}catch(e){}porneste()};urm.onclick=()=>ultim?gata():ghid(n+1);if(!ultim)sar.onclick=gata}
+const pasi=[['Creează camera','Alege categoria, apasă „Creează cameră” și scrie porecla ta.'],['Invită gașca','Apasă „Invită în cameră” și trimite linkul pe grup.'],['Dă swipe','Dreapta înseamnă da, stânga înseamnă nu.'],['Vezi match-urile','Apar singure după ce votează toți din cameră.']];
+function ghid(n){const ultim=n===pasi.length-1;app.innerHTML=`<p>Pasul ${n+1} din ${pasi.length}</p><h1>${pasi[n][0]}</h1><p>${pasi[n][1]}</p><button class="go" id="urm">${ultim?'Am înțeles':'Următorul'}</button>${ultim?'':'<button id="sar">Sari peste</button>'}`;const gata=()=>{try{localStorage.setItem('ghid2','1')}catch(e){}porneste()};urm.onclick=()=>ultim?gata():ghid(n+1);if(!ultim)sar.onclick=gata}
 function start(){
-app.innerHTML=`<p><b>Gașcăm</b></p><h1>${tip}?</h1><p>Fiecare deschide aplicația pe telefonul lui și alege aceeași categorie.</p><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${k}</option>`).join('')}</select>
-${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button class="go" id="g">Începe</button><button id="inv">Invită prietenii</button><button id="aj">Cum se folosește?</button>`;
+app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><p>Alege categoria și creează o cameră pentru gașcă.</p><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${esc(k)}</option>`).join('')}</select>
+${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button class="go" id="cr">Creează cameră</button><button id="g">Joacă cu coduri</button><button id="aj">Cum se folosește?</button><button id="sv">Salvează ca listă nouă</button>${tip in proprii?'<button id="st">Șterge lista</button>':''}`;
+sv.onclick=()=>salveaza(citeste());
+if(tip in proprii)st.onclick=()=>{if(st.textContent!=='Sigur o ștergi?'){st.textContent='Sigur o ștergi?';return}delete proprii[tip];scrie();delete seturi[tip];chei.splice(chei.indexOf(tip),1);tip=chei[0];opt=[...seturi[tip]];start()};
 aj.onclick=()=>ghid(0);
-inv.onclick=()=>trimite(`Votați „${tip}”: ${LINK}#c${chei.indexOf(tip)}`,inv);
+cr.onclick=()=>{opt=citeste();creeaza()};
 t.onchange=()=>{tip=t.value;opt=[...seturi[tip]];start()};
-g.onclick=()=>{opt=[...app.querySelectorAll('input')].map((e,k)=>e.value.trim()||seturi[tip][k]);i=0;masca=0;card()};
+g.onclick=()=>{opt=[...app.querySelectorAll('input')].map((e,k)=>e.value.trim()||seturi[tip][k]);i=0;masca=0;laFinal=rezultat;card()};
 }
 function card(){
 app.innerHTML=`<p>Varianta ${i+1} din ${opt.length}</p><div class="card" id="c">${esc(opt[i])}</div><p>Trage la dreapta pentru da, la stânga pentru nu.</p><div class="row"><button class="no" id="nu">Nu</button><button class="yes" id="da">Da</button></div>`;
 let x0=null,gata=false;
-const vot=v=>{if(gata)return;gata=true;if(v)masca|=1<<i;if(++i<opt.length)card();else rezultat()};
+const vot=v=>{if(gata)return;gata=true;if(v)masca|=1<<i;if(++i<opt.length)card();else laFinal()};
 nu.onclick=()=>vot(false);da.onclick=()=>vot(true);
 c.onpointerdown=e=>{x0=e.clientX;c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{if(x0!==null){const d=e.clientX-x0;c.style.transform=`translateX(${d}px) rotate(${d/20}deg)`}};
@@ -64,7 +98,7 @@ try{localStorage.setItem('joc',JSON.stringify({tip,opt,masca}))}catch(e){}
 app.innerHTML=`<h1>Codul tău: ${cod}</h1><button class="go" id="tr">Trimite pe grup</button><button id="cp">Copiază codul</button><p>Trimite-l pe grup. Apoi scrie sau lipește aici codurile celorlalți.</p><input id="k" aria-label="Codurile celorlalți" inputmode="text" placeholder="ex. 4207 4211"><button class="go" id="v">Vezi match-urile</button><div id="r" aria-live="polite"></div><button id="g">Joc nou</button>`;
 g.onclick=()=>{try{localStorage.removeItem('joc')}catch(e){}start()};
 cp.onclick=()=>{const nu_merge=()=>cp.textContent='Nu s-a putut copia, scrie codul '+cod;try{navigator.clipboard.writeText(String(cod)).then(()=>cp.textContent='Copiat',nu_merge)}catch(e){nu_merge()}};
-tr.onclick=()=>trimite(`Codul meu la „${tip}”: ${cod}\nVotează aici: ${LINK}#c${chei.indexOf(tip)}`,tr);
+tr.onclick=()=>trimite(`Codul meu la „${tip}”: ${cod}\nVotează aici: ${LINK}${coada()}`,tr);
 v.onclick=()=>{
 const coduri=k.value.match(/\b\d{4}\b/g)||[];
 let m=masca;
@@ -74,9 +108,10 @@ const l=opt.filter((_,j)=>m>>j&1);
 r.innerHTML=l.length?`<h1>V-ați potrivit!</h1><ul>${l.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>`:'<h1>Niciun match</h1>';
 };
 }
-function porneste(){const h=/^#c(\d)$/.exec(location.hash),invitat=h&&chei[+h[1]];let s=null;try{s=JSON.parse(localStorage.getItem('joc'))}catch(e){}
-if(s&&(!invitat||s.tip===invitat)){({tip,opt,masca}=s);rezultat()}else{if(invitat){tip=invitat;opt=[...seturi[tip]]}start()}}
+function porneste(){clearTimeout(ceas);cam=null;const rm=/^#r([a-z0-9]{8})$/.exec(location.hash);if(rm){intra(rm[1]);return}const p=primita();let v=null;try{v=JSON.parse(localStorage.getItem('joc'))}catch(e){}
+if(p){seturi[p.tip]=p.opt;if(!chei.includes(p.tip))chei.push(p.tip)}
+if(v&&(!p||(v.tip===p.tip&&JSON.stringify(v.opt)===JSON.stringify(p.opt)))){({tip,opt,masca}=v);if(!seturi[tip]){seturi[tip]=[...opt];chei.push(tip)}rezultat()}else{if(p){tip=p.tip;opt=[...p.opt]}start()}}
 window.onhashchange=porneste;
-let vazut=false;try{vazut=!!localStorage.getItem('ghid')}catch(e){}
+let vazut=false;try{vazut=!!localStorage.getItem('ghid2')}catch(e){}
 if(vazut)porneste();else ghid(0);
 </script></body></html>
