@@ -19,6 +19,7 @@ button{font-weight:800;cursor:pointer}
 .go{background:var(--sun);color:#122f3a}
 .card{height:300px;display:grid;place-items:center;text-align:center;padding:20px;margin:12px 0;background:var(--card);border:3px solid var(--ink);border-radius:28px;font-size:2rem;font-weight:800;touch-action:none;user-select:none;overflow-wrap:anywhere}
 .row{display:flex;gap:10px}.no{color:var(--no)}.yes{color:var(--yes)}
+summary{text-align:center;padding:14px;cursor:pointer;text-decoration:underline}
 li{font-size:1.5rem;font-weight:800;margin:8px 0}
 </style></head><body><main id="app"></main>
 <script>
@@ -73,8 +74,8 @@ const amprenta=()=>([...(tip+opt.join('|'))].reduce((h,c)=>(h*31+c.charCodeAt(0)
 const pasi=[['Creează camera','Alege categoria, apasă „Creează cameră” și scrie porecla ta.'],['Invită gașca','Apasă „Invită în cameră” și trimite linkul pe grup.'],['Dă swipe','Dreapta înseamnă da, stânga înseamnă nu.'],['Vezi match-urile','Apar singure după ce votează toți din cameră.']];
 function ghid(n){const ultim=n===pasi.length-1;app.innerHTML=`<p>Pasul ${n+1} din ${pasi.length}</p><h1>${pasi[n][0]}</h1><p>${pasi[n][1]}</p><button class="go" id="urm">${ultim?'Am înțeles':'Următorul'}</button>${ultim?'':'<button id="sar">Sari peste</button>'}`;const gata=()=>{try{localStorage.setItem('ghid2','1')}catch(e){}porneste()};urm.onclick=()=>ultim?gata():ghid(n+1);if(!ultim)sar.onclick=gata}
 function start(){
-app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><p>Alege categoria și creează o cameră pentru gașcă.</p><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${esc(k)}</option>`).join('')}</select>
-${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button class="go" id="cr">Creează cameră</button><button id="g">Joacă cu coduri</button><button id="aj">Cum se folosește?</button><button id="sv">Salvează ca listă nouă</button>${tip in proprii?'<button id="st">Șterge lista</button>':''}`;
+app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${esc(k)}</option>`).join('')}</select><button class="go" id="cr">Creează cameră</button>
+<details><summary>Variante și opțiuni</summary>${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button id="g">Joacă cu coduri</button><button id="aj">Cum se folosește?</button><button id="sv">Salvează ca listă nouă</button>${tip in proprii?'<button id="st">Șterge lista</button>':''}</details>`;
 sv.onclick=()=>salveaza(citeste());
 if(tip in proprii)st.onclick=()=>{if(st.textContent!=='Sigur o ștergi?'){st.textContent='Sigur o ștergi?';return}delete proprii[tip];scrie();delete seturi[tip];chei.splice(chei.indexOf(tip),1);tip=chei[0];opt=[...seturi[tip]];start()};
 aj.onclick=()=>ghid(0);
