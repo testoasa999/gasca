@@ -48,13 +48,13 @@ if(j.length<2)h+='<p>Invită măcar un prieten.</p>';else if(!gata)h+='<p>Aștep
 if(h!==ultim)zona.innerHTML=ultim=h}catch(e){if(cam!==c||!zona.isConnected)return;ultim='';zona.innerHTML='<p>Fără conexiune, reîncerc…</p>'}
 clearTimeout(ceas);ceas=setTimeout(adu,3000)})()}
 const seturi={
-'Unde mâncăm':['Caru’ cu Bere','Hanu’ lui Manuc','Curtea Berarilor','Le Bab','Grădina Floreasca'],
+'Unde mâncăm':['Pizza','Shaorma','Sushi','Burger','Gătim acasă'],
 'Ce facem':['Film','Plimbare','Bowling','Board games','Cafenea'],
-'Unde ieșim':['Zeppelin Pub','Mojo','Freddo Garden','Edgar’s Pub','Plimbare în parc'],
+'Unde ieșim':['Terasă','Film','Pub','Parc','Mall'],
 'Ce comandăm':['Pizza','Burger','Sushi','Kebab','Paste'],
 'Cadouri':['Carte','Parfum','Experiență','Gadget','Voucher'],
-'Buget redus':['Parcul Cișmigiu','Parcul Herăstrău','Parcul Tineretului','Parcul IOR','Grădina Botanică'],
-'Activități de grup':['Karaoke la Mroom','Karaoke la KAO','Happyoke','Escape room','Bowling'],
+'Buget redus':['Picnic','Film acasă','Plimbare','Gătim împreună','Seară de jocuri'],
+'Activități de grup':['Escape room','Bowling','Karaoke','Drumeție','Paintball'],
 'Ce vizionăm':['Comedie','Acțiune','Horror','Serial','Documentar']};
 const chei=Object.keys(seturi),fixe=[...chei];
 let proprii={};try{proprii=JSON.parse(localStorage.getItem('liste'))||{}}catch(e){}
