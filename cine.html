@@ -15,7 +15,8 @@ button,input{box-sizing:border-box;width:100%;font:inherit;padding:14px;margin:6
 <script>
 const app=document.getElementById('app');
 const DB='https://gascam-e4851-default-rtdb.europe-west1.firebasedatabase.app/cine/';
-const INTREBARI=['Cine întârzie mereu?','Cine râde cel mai tare?','Cine ar ajunge primul la TV?','Cine adoarme primul?','Cine uită mereu portofelul?','Cine ar supraviețui în junglă?','Cine răspunde cel mai greu la mesaje?','Cine gătește cel mai prost?','Cine ar câștiga la loto și ar tăcea?','Cine se ceartă cu GPS-ul?'];
+const INTREBARI=['Cine întârzie mereu?','Cine râde cel mai tare?','Cine ar ajunge primul la TV?','Cine adoarme primul?','Cine uită mereu portofelul?','Cine ar supraviețui în junglă?','Cine răspunde cel mai greu la mesaje?','Cine gătește cel mai prost?','Cine ar câștiga la loto și ar tăcea?','Cine se ceartă cu GPS-ul?','Cine pierde mereu telefonul?','Cine ar deveni milionar?','Cine plânge la filme?','Cine ar uita de propria zi?','Cine comandă prea multă mâncare?','Cine spune cele mai proaste glume?','Cine ar fi cel mai bun șef?','Cine ar ajunge vedetă?','Cine se rătăcește chiar și cu hartă?','Cine stă cel mai mult pe telefon?','Cine ar mânca ultima felie de pizza?','Cine anulează planurile în ultima clipă?','Cine ar adopta zece pisici?','Cine cântă cel mai fals?','Cine dansează primul la petrecere?','Cine crede orice i se spune?','Cine ar câștiga o ceartă fără dreptate?','Cine are cea mai dezordonată cameră?','Cine ar pleca mâine în vacanță?','Cine își cheltuie banii cel mai repede?','Cine știe toate bârfele?','Cine ar fugi primul de un păianjen?','Cine vorbește singur?','Cine ar rezista o zi fără internet?','Cine râde când nu trebuie?','Cine ar fi cel mai bun detectiv?','Cine pune zece alarme dimineața?','Cine ar intra într-un reality show?','Cine ține cel mai prost un secret?','Cine ar conduce gașca într-o aventură?','Cine adoarme la film?','Cine răspunde cu „ajung în 5 minute” din pat?','Cine ar uita unde a parcat?','Cine face poze la orice?','Cine ar găti pentru toată lumea?','Cine se supără cel mai repede?','Cine are mereu o scuză pregătită?','Cine ar vorbi cu orice străin?','Cine ar câștiga la karaoke?','Cine cumpără lucruri inutile?'];
+function alegeIntrebari(){let f=[];try{f=JSON.parse(ia('folosite'))||[]}catch(e){}let r=INTREBARI.filter(q=>!f.includes(q));if(r.length<5){f=[];r=[...INTREBARI]}const o=r.sort(()=>Math.random()-.5).slice(0,5);pune('folosite',JSON.stringify([...f,...o]));return o}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const aleator=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
 const ia=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pune=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -25,11 +26,12 @@ function eroare(){clearTimeout(ceas);app.innerHTML='<h1>Ceva n-a mers</h1><p>Ver
 function nume(urm){app.innerHTML=`<p><b>Spill It</b></p><h1>Cine dintre noi?</h1><input id="n" maxlength="20" placeholder="Porecla ta"><button class="go" id="ok">${location.hash?'Intră':'Creează cameră'}</button>`;
 ok.onclick=()=>{const v=n.value.trim();if(!v)return;ok.disabled=true;urm(v).catch(eroare)}}
 async function porneste(){const cod=location.hash.slice(1);
-if(!cod)return nume(async v=>{const c=aleator(8),opt=[...INTREBARI].sort(()=>Math.random()-.5).slice(0,5);await db(c+'/info',{opt});history.replaceState(null,'','#'+c);await intra(c,v)});
+if(!cod)return nume(async v=>{const c=aleator(8),opt=alegeIntrebari();await db(c+'/info',{opt});history.replaceState(null,'','#'+c);await intra(c,v)});
 const info=await db(cod+'/info');if(!info)throw 0;
 const id=ia('cine-'+cod),eu=id&&await db(cod+'/jucatori/'+id);
 if(eu)sala(cod,id,info.opt);else nume(v=>intra(cod,v))}
-async function intra(cod,v){const id=aleator(10);await db(cod+'/jucatori/'+id,{nume:v,vot:''});pune('cine-'+cod,id);const info=await db(cod+'/info');sala(cod,id,info.opt)}
+async function intra(cod,v){if(Object.keys(await db(cod+'/jucatori')||{}).length>=10){app.innerHTML='<h1>Camera e plină</h1><p>Pot juca maximum 10.</p><button class="go" id="al">Creează altă cameră</button>';al.onclick=()=>{history.replaceState(null,'',location.pathname);porneste()};return}
+const id=aleator(10);await db(cod+'/jucatori/'+id,{nume:v,vot:''});pune('cine-'+cod,id);const info=await db(cod+'/info');sala(cod,id,info.opt)}
 function sala(cod,id,opt){clearTimeout(ceas);app.innerHTML='<p><b>Spill It</b></p><h1>Cine dintre noi?</h1><div id="z">Se încarcă…</div><button id="iv">Invită gașca</button><button id="nou">Joc nou</button>';
 iv.onclick=()=>{const t='Cine dintre noi? Intră: '+location.href;const copiaza=()=>navigator.clipboard.writeText(t).then(()=>iv.textContent='Copiat',()=>iv.textContent=location.href);navigator.share?navigator.share({text:t}).catch(()=>{}):copiaza()};
 nou.onclick=()=>{history.replaceState(null,'',location.pathname);porneste()};
