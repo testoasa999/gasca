@@ -39,6 +39,12 @@ const info={tip:String(f.tip),opt:f.opt.map(String)},id=ia('cam-'+cod);
 const eu=id&&await db(cod+'/jucatori/'+id);if(eu){({tip,opt}=info);cam={cod,id,nume:eu.nume,vot:eu.vot};sala()}else cerePorecla(async function fa(n){try{await inscrie(cod,info,n)}catch(e){eroare('Nu am putut intra.',()=>fa(n))}})}catch(e){eroare('Nu am putut deschide camera.',()=>intra(cod))}}
 async function inscrie(cod,info,nume){const id=aleator(10);await db(cod+'/jucatori/'+id,{nume,vot:-1});pune('cam-'+cod,id);tip=info.tip;opt=[...info.opt];cam={cod,id,nume,vot:-1};sala()}
 function voteaza(){clearTimeout(ceas);i=0;masca=0;laFinal=async function trimiteVot(){app.innerHTML='<p>Se trimite votul…</p>';try{await db(cam.cod+'/jucatori/'+cam.id,{nume:cam.nume,vot:masca});cam.vot=masca;sala()}catch(e){eroare('Votul nu a ajuns.',trimiteVot)}};card()}
+const lamps=a=>a[crypto.getRandomValues(new Uint32Array(1))[0]%a.length];
+function singur(){app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><button class="go" id="sw">Dau swipe</button><button id="su">Surprinde-mă</button><button id="ac">Înapoi</button>`;
+sw.onclick=()=>{i=0;masca=0;laFinal=()=>alege(opt.filter((_,k)=>masca>>k&1));card()};su.onclick=()=>alege(opt);ac.onclick=start}
+function alege(l,vechi){if(!l.length){app.innerHTML=`<h1>Ai spus nu la tot</h1><button class="go" id="su">Surprinde-mă</button><button id="ac">Înapoi</button>`;su.onclick=()=>alege(opt);ac.onclick=singur;return}
+const x=lamps(l.length>1?l.filter(o=>o!==vechi):l);app.innerHTML=`<p>Aplicația a ales:</p><h1>${esc(x)}</h1>${l.length>1?'<button class="go" id="alt">Alege altceva</button>':''}<button id="ac">Înapoi</button>`;
+if(l.length>1)alt.onclick=()=>alege(l,x);ac.onclick=singur}
 function sala(){clearTimeout(ceas);const c=cam;app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><div id="stare" aria-live="polite"><p>Se încarcă…</p></div>${c.vot<0?'<button class="go" id="vt">Votează</button>':''}<button id="iv">Invită în cameră</button><button id="ac">Acasă</button>`;
 if(c.vot<0)vt.onclick=voteaza;ac.onclick=acasa;iv.onclick=()=>trimite(`Intră în camera „${tip}”: ${LINK}#r${c.cod}`,iv);
 const zona=stare;let ultim='';
@@ -74,12 +80,12 @@ const amprenta=()=>([...(tip+opt.join('|'))].reduce((h,c)=>(h*31+c.charCodeAt(0)
 const pasi=[['Creează camera','Alege categoria, apasă „Creează cameră” și scrie porecla ta.'],['Invită gașca','Apasă „Invită în cameră” și trimite linkul pe grup.'],['Dă swipe','Dreapta înseamnă da, stânga înseamnă nu.'],['Vezi match-urile','Apar singure după ce votează toți din cameră.']];
 function ghid(n){const ultim=n===pasi.length-1;app.innerHTML=`<p>Pasul ${n+1} din ${pasi.length}</p><h1>${pasi[n][0]}</h1><p>${pasi[n][1]}</p><button class="go" id="urm">${ultim?'Am înțeles':'Următorul'}</button>${ultim?'':'<button id="sar">Sari peste</button>'}`;const gata=()=>{try{localStorage.setItem('ghid2','1')}catch(e){}porneste()};urm.onclick=()=>ultim?gata():ghid(n+1);if(!ultim)sar.onclick=gata}
 function start(){
-app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${esc(k)}</option>`).join('')}</select><button class="go" id="cr">Creează cameră</button>
+app.innerHTML=`<p><b>Gașcăm</b></p><h1>${esc(tip)}?</h1><select id="t" aria-label="Categorie">${chei.map(k=>`<option ${k==tip?'selected':''}>${esc(k)}</option>`).join('')}</select><button class="go" id="cr">Creează cameră</button><button id="sg">Joc singur</button>
 <details><summary>Variante și opțiuni</summary>${opt.map((o,k)=>`<input aria-label="Varianta ${k+1}" value="${esc(o)}" maxlength="40">`).join('')}<button id="g">Joacă cu coduri</button><button id="aj">Cum se folosește?</button><button id="sv">Salvează ca listă nouă</button>${tip in proprii?'<button id="st">Șterge lista</button>':''}</details>`;
 sv.onclick=()=>salveaza(citeste());
 if(tip in proprii)st.onclick=()=>{if(st.textContent!=='Sigur o ștergi?'){st.textContent='Sigur o ștergi?';return}delete proprii[tip];scrie();delete seturi[tip];chei.splice(chei.indexOf(tip),1);tip=chei[0];opt=[...seturi[tip]];start()};
 aj.onclick=()=>ghid(0);
-cr.onclick=()=>{opt=citeste();creeaza()};
+cr.onclick=()=>{opt=citeste();creeaza()};sg.onclick=()=>{opt=citeste();singur()};
 t.onchange=()=>{tip=t.value;opt=[...seturi[tip]];start()};
 g.onclick=()=>{opt=[...app.querySelectorAll('input')].map((e,k)=>e.value.trim()||seturi[tip][k]);i=0;masca=0;laFinal=rezultat;card()};
 }
