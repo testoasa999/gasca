@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cine dintre noi?</title>
+<style>
+:root{color-scheme:light dark;--bg:#dff1ec;--ink:#122f3a;--card:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#10272f;--ink:#e8f6f2;--card:#1d3d47}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:24px 18px}
+button,input{box-sizing:border-box;width:100%;font:inherit;padding:14px;margin:6px 0;border-radius:14px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
+.go{background:#ffd23f;color:#122f3a;font-weight:800}
+</style></head><body><main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const DB='https://gascam-e4851-default-rtdb.europe-west1.firebasedatabase.app/cine/';
+const INTREBARI=['Cine întârzie mereu?','Cine râde cel mai tare?','Cine ar ajunge primul la TV?','Cine adoarme primul?','Cine uită mereu portofelul?','Cine ar supraviețui în junglă?','Cine răspunde cel mai greu la mesaje?','Cine gătește cel mai prost?','Cine ar câștiga la loto și ar tăcea?','Cine se ceartă cu GPS-ul?'];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const aleator=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+const ia=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pune=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+async function db(cale,date){const q=await fetch(DB+cale+'.json',date?{method:'PUT',body:JSON.stringify(date)}:{cache:'no-store'});if(!q.ok)throw 0;return q.json()}
+let ceas;
+function eroare(){clearTimeout(ceas);app.innerHTML='<h1>Ceva n-a mers</h1><p>Verifică internetul sau linkul.</p><button class="go" id="re">Reîncearcă</button>';re.onclick=()=>location.reload()}
+function nume(urm){app.innerHTML=`<h1>Cine dintre noi?</h1><input id="n" maxlength="20" placeholder="Porecla ta"><button class="go" id="ok">${location.hash?'Intră':'Creează cameră'}</button>`;
+ok.onclick=()=>{const v=n.value.trim();if(!v)return;ok.disabled=true;urm(v).catch(eroare)}}
+async function porneste(){const cod=location.hash.slice(1);
+if(!cod)return nume(async v=>{const c=aleator(8),opt=[...INTREBARI].sort(()=>Math.random()-.5).slice(0,5);await db(c+'/info',{opt});history.replaceState(null,'','#'+c);await intra(c,v)});
+const info=await db(cod+'/info');if(!info)throw 0;
+const id=ia('cine-'+cod),eu=id&&await db(cod+'/jucatori/'+id);
+if(eu)sala(cod,id,info.opt);else nume(v=>intra(cod,v))}
+async function intra(cod,v){const id=aleator(10);await db(cod+'/jucatori/'+id,{nume:v,vot:''});pune('cine-'+cod,id);const info=await db(cod+'/info');sala(cod,id,info.opt)}
+function sala(cod,id,opt){clearTimeout(ceas);app.innerHTML='<h1>Cine dintre noi?</h1><div id="z">Se încarcă…</div><button id="iv">Invită gașca</button><button id="nou">Joc nou</button>';
+iv.onclick=()=>{const t='Cine dintre noi? Intră: '+location.href;const copiaza=()=>navigator.clipboard.writeText(t).then(()=>iv.textContent='Copiat',()=>iv.textContent=location.href);navigator.share?navigator.share({text:t}).catch(()=>{}):copiaza()};
+nou.onclick=()=>{history.replaceState(null,'',location.pathname);porneste()};
+const zona=z;let vechi='';
+(async function adu(){try{const j=await db(cod+'/jucatori')||{};if(!zona.isConnected)return;
+const l=Object.values(j),gata=l.length>1&&l.every(x=>x.vot);
+let h=l.map(x=>`<p>${esc(x.nume)} ${x.vot?'✓':'…'}</p>`).join('');
+if(!j[id].vot)h+=l.length>1?'<p>Începeți după ce a intrat toată gașca.</p><button class="go" id="vt">Votează</button>':'<p>Invită măcar un prieten.</p>';
+else if(gata)h=opt.map((q,k)=>{const s={};l.forEach(x=>{const t=x.vot.slice(k*10,k*10+10);s[t]=(s[t]||0)+1});const m=Math.max(...Object.values(s));return `<h3>${esc(q)}</h3><p><b>${Object.keys(s).filter(t=>s[t]===m&&j[t]).map(t=>esc(j[t].nume)).join(', ')}</b> (${m} ${m===1?'vot':'voturi'})</p>`}).join('');
+else h+='<p>Așteptăm voturile.</p>';
+if(h!==vechi){zona.innerHTML=vechi=h;const b=zona.querySelector('#vt');if(b)b.onclick=()=>voteaza(cod,id,opt,j)}
+}catch(e){if(!zona.isConnected)return;vechi='';zona.textContent='Fără conexiune, reîncerc…'}
+clearTimeout(ceas);ceas=setTimeout(adu,3000)})()}
+function voteaza(cod,id,opt,j){clearTimeout(ceas);let k=0,vot='';
+(function pas(){app.innerHTML=`<p>Întrebarea ${k+1} din ${opt.length}</p><h1>${esc(opt[k])}</h1>`+Object.entries(j).map(([t,x])=>`<button data-id="${esc(t)}">${esc(x.nume)}</button>`).join('');
+app.querySelectorAll('button').forEach(b=>b.onclick=async()=>{vot+=b.dataset.id;if(++k<opt.length)return pas();app.innerHTML='<p>Se trimite…</p>';try{await db(cod+'/jucatori/'+id,{nume:j[id].nume,vot});sala(cod,id,opt)}catch(e){eroare()}})})()}
+window.onhashchange=()=>location.reload();
+porneste().catch(eroare);
+</script></body></html>
