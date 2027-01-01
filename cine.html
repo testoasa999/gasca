@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cine dintre noi?</title>
+<title>Spill It</title>
+<link rel="apple-touch-icon" href="cine-icon.png">
+<meta name="apple-mobile-web-app-title" content="Spill It">
 <style>
 :root{color-scheme:light dark;--bg:#dff1ec;--ink:#122f3a;--card:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root{--bg:#10272f;--ink:#e8f6f2;--card:#1d3d47}}
@@ -20,7 +22,7 @@ const ia=k=>{try{return localStorage.getItem(k)}catch(e){return null}},pune=(k,v
 async function db(cale,date){const q=await fetch(DB+cale+'.json',date?{method:'PUT',body:JSON.stringify(date)}:{cache:'no-store'});if(!q.ok)throw 0;return q.json()}
 let ceas;
 function eroare(){clearTimeout(ceas);app.innerHTML='<h1>Ceva n-a mers</h1><p>Verifică internetul sau linkul.</p><button class="go" id="re">Reîncearcă</button>';re.onclick=()=>location.reload()}
-function nume(urm){app.innerHTML=`<h1>Cine dintre noi?</h1><input id="n" maxlength="20" placeholder="Porecla ta"><button class="go" id="ok">${location.hash?'Intră':'Creează cameră'}</button>`;
+function nume(urm){app.innerHTML=`<p><b>Spill It</b></p><h1>Cine dintre noi?</h1><input id="n" maxlength="20" placeholder="Porecla ta"><button class="go" id="ok">${location.hash?'Intră':'Creează cameră'}</button>`;
 ok.onclick=()=>{const v=n.value.trim();if(!v)return;ok.disabled=true;urm(v).catch(eroare)}}
 async function porneste(){const cod=location.hash.slice(1);
 if(!cod)return nume(async v=>{const c=aleator(8),opt=[...INTREBARI].sort(()=>Math.random()-.5).slice(0,5);await db(c+'/info',{opt});history.replaceState(null,'','#'+c);await intra(c,v)});
@@ -28,7 +30,7 @@ const info=await db(cod+'/info');if(!info)throw 0;
 const id=ia('cine-'+cod),eu=id&&await db(cod+'/jucatori/'+id);
 if(eu)sala(cod,id,info.opt);else nume(v=>intra(cod,v))}
 async function intra(cod,v){const id=aleator(10);await db(cod+'/jucatori/'+id,{nume:v,vot:''});pune('cine-'+cod,id);const info=await db(cod+'/info');sala(cod,id,info.opt)}
-function sala(cod,id,opt){clearTimeout(ceas);app.innerHTML='<h1>Cine dintre noi?</h1><div id="z">Se încarcă…</div><button id="iv">Invită gașca</button><button id="nou">Joc nou</button>';
+function sala(cod,id,opt){clearTimeout(ceas);app.innerHTML='<p><b>Spill It</b></p><h1>Cine dintre noi?</h1><div id="z">Se încarcă…</div><button id="iv">Invită gașca</button><button id="nou">Joc nou</button>';
 iv.onclick=()=>{const t='Cine dintre noi? Intră: '+location.href;const copiaza=()=>navigator.clipboard.writeText(t).then(()=>iv.textContent='Copiat',()=>iv.textContent=location.href);navigator.share?navigator.share({text:t}).catch(()=>{}):copiaza()};
 nou.onclick=()=>{history.replaceState(null,'',location.pathname);porneste()};
 const zona=z;let vechi='';
